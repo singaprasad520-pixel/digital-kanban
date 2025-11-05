@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ESAB Kanban - Premium Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Inter, sans-serif; background: #F8F9FA; color: #1F2937; }
+        
+        /* LOGIN */
+        #login { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: linear-gradient(135deg, #FDD835 0%, #F9A825 100%); }
+        #login.hidden { display: none; }
+        .login-wrapper { width: 100%; max-width: 420px; padding: 20px; }
+        .login-card { background: white; padding: 48px 40px; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); }
+        .login-logo { width: 60px; height: 60px; background: linear-gradient(135deg, #FDD835, #F9A825); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 28px; margin: 0 auto 20px; }
+        .login-card h1 { color: #1F2937; font-size: 28px; margin-bottom: 8px; text-align: center; font-weight: 700; }
+        .login-card input { width: 100%; padding: 12px 14px; margin-bottom: 14px; border: 1px solid #E5E7EB; border-radius: 8px; font-size: 14px; }
+        .login-card button { width: 100%; padding: 12px; background: linear-gradient(135deg, #FDD835, #F9A825); color: #1F2937; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; margin-top: 12px; }
+        .login-card button:hover { box-shadow: 0 4px 12px rgba(253,216,53,0.3); }
+        .demo-box { background: #FFFBEB; padding: 12px; border-left: 4px solid #FDD835; border-radius: 6px; margin-top: 16px; font-size: 12px; }
+
+        /* APP */
+        #app { display: none; flex-direction: column; height: 100vh; }
+        #app.show { display: flex; }
+
+        /* HEADER */
+        .header { background: white; padding: 16px 28px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-bottom: 1px solid #E5E7EB; }
+        .header-left { display: flex; align-items: center; gap: 14px; }
+        .logo { width: 40px; height: 40px; background: linear-gradient(135deg, #FDD835, #F9A825); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 16px; }
+        .title { font-size: 18px; font-weight: 700; color: #1F2937; }
+        .header-right { display: flex; gap: 12px; align-items: center; }
+        .user-badge { background: #FFFBEB; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+        .user-role { background: #FDD835; color: #1F2937; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+        .btn { background: #FDD835; color: #1F2937; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; }
+        .btn:hover { box-shadow: 0 2px 8px rgba(253,216,53,0.3); }
+        .btn-logout { background: #EF4444; color: white; }
+        .btn-logout:hover { background: #DC2626; }
+
+        /* TABS */
+        .tabs { background: white; padding: 0 28px; display: flex; gap: 28px; border-bottom: 2px solid #E5E7EB; }
+        .tab { background: none; border: none; padding: 14px 0; cursor: pointer; font-weight: 600; color: #9CA3AF; font-size: 13px; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+        .tab:hover { color: #FDD835; }
+        .tab.active { color: #FDD835; border-bottom-color: #FDD835; }
+
+        /* MAIN */
+        .main { flex: 1; overflow-y: auto; padding: 28px; background: #F8F9FA; }
+
+        /* STATS */
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 20px; margin-bottom: 28px; }
+        .stat { background: white; padding: 20px; border-radius: 12px; border-left: 4px solid #FDD835; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+        .stat-val { font-size: 28px; font-weight: 700; color: #1F2937; }
+        .stat-lbl { font-size: 12px; color: #6B7280; margin-top: 8px; }
+
+        /* GRID */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .grid-full { grid-column: 1 / -1; }
+
+        /* CARDS */
+        .card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #E5E7EB; }
+        .card-title { font-size: 16px; font-weight: 700; color: #1F2937; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+        .card-subtitle { font-size: 12px; color: #6B7280; }
+
+        /* SEARCH */
+        .search-bar { background: white; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; display: flex; gap: 12px; align-items: center; border: 1px solid #E5E7EB; }
+        .search-bar input { border: none; outline: none; flex: 1; font-size: 13px; }
+
+        /* TABLE */
+        .table-wrap { background: white; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #E5E7EB; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        thead { background: #FFFBEB; border-bottom: 2px solid #FDD835; }
+        th { padding: 14px; text-align: left; font-weight: 700; color: #1F2937; }
+        td { padding: 14px; border-bottom: 1px solid #F3F4F6; }
+        tbody tr:hover { background: #FFFBEB; }
+
+        /* ITEMS */
+        .items { display: flex; flex-direction: column; gap: 16px; }
+        .item-card { background: white; border-radius: 12px; border: 1px solid #E5E7EB; overflow: hidden; }
+        .item-header { padding: 16px; border-bottom: 1px solid #F3F4F6; background: #FFFBEB; display: flex; justify-content: space-between; }
+        .item-info { flex: 1; }
+        .item-code { font-weight: 700; color: #1F2937; font-size: 14px; }
+        .item-desc { font-size: 12px; color: #6B7280; margin-top: 4px; }
+        .item-badge { display: inline-block; background: #DCFCE7; color: #166534; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-top: 6px; }
+        .item-body { padding: 16px; display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 16px; }
+        .col-header { font-size: 11px; font-weight: 700; color: #6B7280; text-transform: uppercase; margin-bottom: 8px; }
+        .bin-item { background: #F3F4F6; padding: 10px; border-radius: 6px; font-size: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .bin-name { font-weight: 600; color: #1F2937; }
+        .bin-qty { color: #FDD835; font-weight: 700; }
+        .bin-btn { background: #FDD835; color: #1F2937; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 11px; }
+        .bin-btn:hover { background: #F9A825; }
+
+        /* STATUS BADGES */
+        .status-badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .status-stock { background: #DBEAFE; color: #1e40af; }
+        .status-order { background: #FEF3C7; color: #92400E; }
+        .status-raised { background: #E9D5FF; color: #6B21A8; }
+
+        /* MODAL */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; z-index: 2000; }
+        .modal.show { display: flex; }
+        .modal-content { background: white; border-radius: 12px; padding: 28px; width: 90%; max-width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        .modal-title { font-size: 18px; font-weight: 700; color: #1F2937; margin-bottom: 12px; }
+        .modal-desc { font-size: 12px; color: #6B7280; margin-bottom: 16px; }
+        .modal-select { width: 100%; padding: 10px; border: 1px solid #E5E7EB; border-radius: 6px; font-size: 13px; margin-bottom: 16px; }
+        .modal-warning { background: #FEF3C7; border: 1px solid #FCD34D; color: #92400E; padding: 10px; border-radius: 6px; font-size: 12px; margin-bottom: 12px; }
+        .modal-buttons { display: flex; gap: 8px; justify-content: flex-end; }
+        .modal-btn { padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+        .btn-cancel { background: #F3F4F6; color: #1F2937; }
+        .btn-move { background: #FDD835; color: #1F2937; font-weight: 700; }
+        .btn-move:hover { background: #F9A825; }
+
+        .section { display: none; }
+        .section.active { display: block; }
+        #fileInput { display: none; }
+        .empty-state { text-align: center; padding: 40px; color: #9CA3AF; }
+
+        @media (max-width: 768px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .item-body { grid-template-columns: 1fr 1fr; }
+            .stats { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+    <div class="login-wrapper">
+        <div class="login-card">
+            <div class="login-logo">ES</div>
+            <h1>ESAB Kanban</h1>
+            
+            <input id="user" type="text" placeholder="Username" onkeypress="if(event.key==='Enter') doLogin()">
+            <input id="pass" type="password" placeholder="Password" onkeypress="if(event.key==='Enter') doLogin()">
+            <button onclick="doLogin()">Sign In</button>
+            
+            <div class="demo-box">
+                <strong>Demo Accounts:</strong><br>
+                admin / admin123<br>
+                rmstore / rm123<br>
+                purchase / pu123
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+    <!-- HEADER -->
+    <div class="header">
+        <div class="header-left">
+            <div class="logo">ES</div>
+            <div class="title">ESAB Kanban Inventory</div>
+        </div>
+        <div class="header-right">
+            <div class="user-badge" id="userInfo">Guest</div>
+            <div class="user-role" id="roleInfo">-</div>
+            <button class="btn" id="upbtn" style="display:none" onclick="document.getElementById('fileInput').click()">📤 Upload</button>
+            <button class="btn" id="expbtn" style="display:none" onclick="exportData()">📊 Export</button>
+            <button class="btn btn-logout" onclick="doLogout()">Logout</button>
+        </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab(0)">Dashboard</button>
+        <button class="tab" onclick="switchTab(1)">Board View</button>
+        <button class="tab" onclick="switchTab(2)">Table View</button>
+        <button class="tab" id="logtab" style="display:none" onclick="switchTab(3)">Activity Logs</button>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+        <!-- DASHBOARD -->
+        <div class="section active" id="sec0">
+            <div class="stats">
+                <div class="stat"><div class="stat-val" id="c0">0</div><div class="stat-lbl">Total Items</div></div>
+                <div class="stat"><div class="stat-val" id="c1">0</div><div class="stat-lbl">Low Stock</div></div>
+                <div class="stat"><div class="stat-val" id="c2">0</div><div class="stat-lbl">To Order</div></div>
+                <div class="stat"><div class="stat-val" id="c3">0</div><div class="stat-lbl">Raised</div></div>
+            </div>
+            <div class="grid-2">
+                <div class="card"><div class="card-title">Inventory Status</div><div id="dash-chart" style="text-align:center;color:#9CA3AF;">Upload Excel to see data</div></div>
+                <div class="card"><div class="card-title">Quick Stats</div><div style="font-size:12px;color:#6B7280;line-height:1.8;">✓ System tracking inventory in real-time<br>✓ Role-based bin management<br>✓ Automated order tracking</div></div>
+            </div>
+        </div>
+
+        <!-- BOARD VIEW -->
+        <div class="section" id="sec1">
+            <div class="search-bar"><span>🔍</span><input id="s0" placeholder="Search items..." onkeyup="updateAllViews()"></div>
+            <div class="items" id="board"><div class="empty-state">Upload Excel to start</div></div>
+        </div>
+
+        <!-- TABLE VIEW -->
+        <div class="section" id="sec2">
+            <div class="search-bar"><span>🔍</span><input id="s1" placeholder="Search items..." onkeyup="updateAllViews()"></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>#</th><th>Item Code</th><th>Description</th><th>B1 Status</th><th>B2 Status</th><th>B3 Status</th><th>Kanban</th><th>System</th></tr>
+                    </thead>
+                    <tbody id="tb1"><tr><td colspan="8" class="empty-state">Upload Excel to start</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- LOGS -->
+        <div class="section" id="sec3">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr>
+                    </thead>
+                    <tbody id="tb2"><tr><td colspan="4" class="empty-state">No logs</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+    <div class="modal-content">
+        <div class="modal-title">Move Bin</div>
+        <div class="modal-desc" id="minfo"></div>
+        <div class="modal-warning" id="mwarn" style="display:none"></div>
+        <select id="msel" class="modal-select">
+            <option value="stock">📦 Stock In</option>
+            <option value="order">📋 To Order</option>
+            <option value="raised">🚚 Raised</option>
+        </select>
+        <div class="modal-buttons">
+            <button class="modal-btn btn-cancel" onclick="closeModal()">Cancel</button>
+            <button class="modal-btn btn-move" id="mbtn" onclick="confirmMove()">Move</button>
+        </div>
+    </div>
+</div>
+
+<input type="file" id="fileInput" accept=".xlsx,.xls" onchange="doUpload()">
+
+<script>
+const CREDS = { admin: {pw: 'admin123', r: 'admin'}, rmstore: {pw: 'rm123', r: 'rm_store'}, purchase: {pw: 'pu123', r: 'purchase'} };
+let DATA = { user: null, items: [], logs: [] };
+let MOVE = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    DATA = JSON.parse(localStorage.getItem('ESAB_KANBAN') || '{"user":null,"items":[],"logs":[]}');
+    if (DATA.user) SHOW_APP(); else SHOW_LOGIN();
+});
+
+function doLogin() {
+    const u = document.getElementById('user').value.trim();
+    const p = document.getElementById('pass').value.trim();
+    if (!u || !p) return alert('Enter username and password');
+    if (!CREDS[u] || CREDS[u].pw !== p) return alert('Invalid credentials');
+    DATA.user = { n: u, r: CREDS[u].r };
+    SAVE();
+    SHOW_APP();
+    LOG('LOGIN', u);
+}
+
+function doLogout() {
+    if (!confirm('Logout?')) return;
+    DATA = { user: null, items: [], logs: [] };
+    localStorage.clear();
+    SHOW_LOGIN();
+}
+
+function SHOW_LOGIN() {
+    document.getElementById('login').classList.remove('hidden');
+    document.getElementById('app').classList.remove('show');
+}
+
+function SHOW_APP() {
+    document.getElementById('login').classList.add('hidden');
+    document.getElementById('app').classList.add('show');
+    document.getElementById('userInfo').textContent = DATA.user.n;
+    document.getElementById('roleInfo').textContent = DATA.user.r.toUpperCase();
+    if (DATA.user.r === 'admin' || DATA.user.r === 'rm_store') {
+        document.getElementById('upbtn').style.display = 'inline-block';
+    }
+    if (DATA.user.r === 'admin') {
+        document.getElementById('expbtn').style.display = 'inline-block';
+        document.getElementById('logtab').style.display = 'inline-block';
+    }
+    REFRESH();
+}
+
+function doUpload() {
+    const f = document.getElementById('fileInput').files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = e => {
+        try {
+            const wb = XLSX.read(new Uint8Array(e.target.result), {type: 'array'});
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(ws);
+            DATA.items = [];
+            rows.forEach((row, i) => {
+                const ss = parseInt(row['System Stock']) || 0;
+                const kq = parseInt(row['KANBAN QTY']) || 0;
+                const bs = Math.round(kq / 3);
+                const df = Math.max(0, kq - ss);
+                const bn = Math.ceil(df / bs);
+                let sts = ['stock', 'stock', 'stock'];
+                for (let j = 0; j < bn && j < 3; j++) sts[j] = 'order';
+                DATA.items.push({
+                    id: i + 1,
+                    code: (row['Item'] || '').toString().trim() || 'ITEM-' + i,
+                    desc: (row['Description'] || '').toString().trim(),
+                    b1: { q: parseInt(row['Bin Slot 1']) || 0, s: sts[0] },
+                    b2: { q: parseInt(row['Bin Slot 2']) || 0, s: sts[1] },
+                    b3: { q: parseInt(row['Bin Slot 3']) || 0, s: sts[2] },
+                    k: kq,
+                    sy: ss,
+                    r: (row['Remarks'] || '').toString().trim()
+                });
+            });
+            SAVE();
+            LOG('UPLOAD', DATA.items.length + ' items');
+            REFRESH();
+            alert('✓ Uploaded ' + DATA.items.length + ' items');
+            document.getElementById('fileInput').value = '';
+        } catch(err) { alert('Error: ' + err); }
+    };
+    r.readAsArrayBuffer(f);
+}
+
+function moveBin(id, bin) {
+    const it = DATA.items.find(x => x.id === id);
+    if (!it) return;
+    const b = it[bin];
+    MOVE = { id, bin };
+    document.getElementById('minfo').textContent = it.code + ' | ' + bin.toUpperCase() + ' (Qty: ' + b.q + ') | Current: ' + b.s;
+    
+    const role = DATA.user.r;
+    const currentStatus = b.s;
+    const select = document.getElementById('msel');
+    const warn = document.getElementById('mwarn');
+    const mbtn = document.getElementById('mbtn');
+    
+    select.innerHTML = '<option value="stock">📦 Stock In</option><option value="order">📋 To Order</option><option value="raised">🚚 Raised</option>';
+    warn.style.display = 'none';
+    mbtn.disabled = false;
+    
+    if (role === 'admin') {
+        select.value = currentStatus;
+    } else if (role === 'rm_store') {
+        if (currentStatus === 'stock') {
+            select.innerHTML = '<option value="order">📋 To Order</option>';
+            select.value = 'order';
+            warn.innerHTML = '✓ RM Store: Can move Stock to Order';
+            warn.style.display = 'block';
+        } else {
+            warn.innerHTML = '❌ RM Store: Cannot move from ' + currentStatus;
+            warn.style.display = 'block';
+            mbtn.disabled = true;
+        }
+    } else if (role === 'purchase') {
+        if (currentStatus === 'order') {
+            select.innerHTML = '<option value="raised">🚚 Raised</option>';
+            select.value = 'raised';
+            warn.innerHTML = '✓ Purchase: Can move Order to Raised';
+            warn.style.display = 'block';
+        } else {
+            warn.innerHTML = '❌ Purchase: Cannot move from ' + currentStatus;
+            warn.style.display = 'block';
+            mbtn.disabled = true;
+        }
+    }
+    
+    document.getElementById('modal').classList.add('show');
+}
+
+function confirmMove() {
+    if (!MOVE) return;
+    const it = DATA.items.find(x => x.id === MOVE.id);
+    if (!it) return;
+    
+    const role = DATA.user.r;
+    const oldStatus = it[MOVE.bin].s;
+    const newStatus = document.getElementById('msel').value;
+    
+    let allowed = false;
+    if (role === 'admin') allowed = true;
+    else if (role === 'rm_store' && oldStatus === 'stock' && newStatus === 'order') allowed = true;
+    else if (role === 'purchase' && oldStatus === 'order' && newStatus === 'raised') allowed = true;
+    
+    if (!allowed) {
+        alert('Permission denied!');
+        closeModal();
+        return;
+    }
+    
+    it[MOVE.bin].s = newStatus;
+    LOG('MOVE', it.code + ' ' + MOVE.bin + ': ' + oldStatus + ' → ' + newStatus);
+    SAVE();
+    REFRESH();
+    closeModal();
+}
+
+function closeModal() {
+    document.getElementById('modal').classList.remove('show');
+    MOVE = null;
+}
+
+function exportData() {
+    const wb = XLSX.utils.book_new();
+    const data = DATA.items.map(x => ({
+        'Item': x.code,
+        'Description': x.desc,
+        'Bin Slot 1': x.b1.q,
+        'Bin Slot 2': x.b2.q,
+        'Bin Slot 3': x.b3.q,
+        'KANBAN QTY': x.k,
+        'System Stock': x.sy
+    }));
+    const ws = XLSX.utils.json_to_sheet(data);
+    XLSX.utils.book_append_sheet(wb, ws, 'Inventory');
+    XLSX.writeFile(wb, 'ESAB-Kanban-' + new Date().toISOString().split('T')[0] + '.xlsx');
+}
+
+function updateAllViews() {
+    UPDATE_CARDS();
+    refreshBoard();
+    refreshTable();
+    refreshLogs();
+}
+
+function REFRESH() {
+    updateAllViews();
+}
+
+function UPDATE_CARDS() {
+    const tot = DATA.items.length;
+    const low = DATA.items.filter(x => x.sy < x.k).length;
+    const ord = DATA.items.filter(x => x.b1.s === 'order' || x.b2.s === 'order' || x.b3.s === 'order').length;
+    const rais = DATA.items.filter(x => x.b1.s === 'raised' || x.b2.s === 'raised' || x.b3.s === 'raised').length;
+    document.getElementById('c0').textContent = tot;
+    document.getElementById('c1').textContent = low;
+    document.getElementById('c2').textContent = ord;
+    document.getElementById('c3').textContent = rais;
+}
+
+function refreshBoard() {
+    const q = (document.getElementById('s0').value || '').toLowerCase();
+    let items = DATA.items.filter(x => !q || x.code.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q));
+    if (!items.length) { document.getElementById('board').innerHTML = '<div class="empty-state">No items</div>'; return; }
+    let h = '';
+    items.forEach(it => {
+        const stock = [it.b1, it.b2, it.b3].filter(b => b.s === 'stock');
+        const order = [it.b1, it.b2, it.b3].filter(b => b.s === 'order');
+        const raised = [it.b1, it.b2, it.b3].filter(b => b.s === 'raised');
+        
+        const renderBins = (bins) => {
+            if (!bins.length) return '<div style="color:#D1D5DB">—</div>';
+            return bins.map((b, i) => {
+                const bn = it.b1 === b ? 'b1' : it.b2 === b ? 'b2' : 'b3';
+                return '<div class="bin-item"><span class="bin-name">BIN ' + (i+1) + '</span><span class="bin-qty">Qty: ' + b.q + '</span><button class="bin-btn" onclick="moveBin(' + it.id + ',\'' + bn + '\')">→</button></div>';
+            }).join('');
+        };
+        
+        h += '<div class="item-card"><div class="item-header"><div class="item-info"><div class="item-code">' + it.code + '</div><div class="item-desc">' + it.desc + '</div><div class="item-badge">✓ IN STOCK</div></div></div><div class="item-body"><div><div class="col-header">STOCK IN</div>' + renderBins(stock) + '</div><div><div class="col-header">TO ORDER</div>' + renderBins(order) + '</div><div><div class="col-header">RAISED</div>' + renderBins(raised) + '</div><div><div class="col-header">REMARKS</div><div style="font-size:12px;color:#6B7280">' + (it.r || '—') + '</div></div></div></div>';
+    });
+    document.getElementById('board').innerHTML = h;
+}
+
+function refreshTable() {
+    const q = (document.getElementById('s1').value || '').toLowerCase();
+    let items = DATA.items.filter(x => !q || x.code.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q));
+    if (!items.length) { document.getElementById('tb1').innerHTML = '<tr><td colspan="8" class="empty-state">No items</td></tr>'; return; }
+    let h = '';
+    items.forEach((x, i) => {
+        const statusBadge = (bin) => '<span class="status-badge status-' + bin.s + '">' + bin.s.toUpperCase() + ' (' + bin.q + ')</span>';
+        h += '<tr><td>' + (i+1) + '</td><td><strong>' + x.code + '</strong></td><td>' + x.desc + '</td><td>' + statusBadge(x.b1) + '</td><td>' + statusBadge(x.b2) + '</td><td>' + statusBadge(x.b3) + '</td><td>' + x.k + '</td><td>' + x.sy + '</td></tr>';
+    });
+    document.getElementById('tb1').innerHTML = h;
+}
+
+function refreshLogs() {
+    if (!DATA.logs.length) { document.getElementById('tb2').innerHTML = '<tr><td colspan="4" class="empty-state">No logs</td></tr>'; return; }
+    let h = '';
+    DATA.logs.slice().reverse().forEach(l => {
+        h += '<tr><td style="font-size:11px">' + l.t + '</td><td><strong>' + l.u + '</strong></td><td><strong style="color:#FDD835">' + l.a + '</strong></td><td>' + l.d + '</td></tr>';
+    });
+    document.getElementById('tb2').innerHTML = h;
+}
+
+function switchTab(n) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab')[n].classList.add('active');
+    document.getElementById('sec' + n).classList.add('active');
+}
+
+function LOG(a, d) {
+    DATA.logs.push({ t: new Date().toLocaleString(), u: DATA.user ? DATA.user.n : 'guest', a: a, d: d });
+    SAVE();
+}
+
+function SAVE() {
+    localStorage.setItem('ESAB_KANBAN', JSON.stringify(DATA));
+}
+</script>
+
+</body>
+</html>
